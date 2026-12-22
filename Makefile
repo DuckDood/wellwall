@@ -17,9 +17,9 @@ endif
 
 obj/main.c.o: src/main.c 
 ifeq (${OSMODE}, l)
-	${CC} src/main.c -c -o obj/main.c.o -Ofast
+	${CC} src/main.c -c -o obj/main.c.o -Ofast -g
 else
-	${CC} src/main.c -c -o obj/main.c.o -Ofast
+	${CC} src/main.c -c -o obj/main.c.o -Ofast -g
 endif
 
 
@@ -40,9 +40,9 @@ clean:
 gencommands:
 	mkdir emmgtemp
 ifeq (${OSMODE}, l)
-	clang src/main.c  -Ofast -MJ emmgtemp/0.json -fsyntax-only
+	clang src/main.c  -Ofast -g -MJ emmgtemp/0.json -fsyntax-only
 else
-	clang src/main.c  -Ofast -MJ emmgtemp/0.json -fsyntax-only
+	clang src/main.c  -Ofast -g -MJ emmgtemp/0.json -fsyntax-only
 endif
 # not cross platform here sad i think
 	echo [ > emmgtemp/[

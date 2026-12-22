@@ -6,6 +6,8 @@ compiler ${CC}
 srcflag -Ofast
 buildflag -lSDL3
 
+srcflag -g
+
 src main.c
 
 build wellwall
