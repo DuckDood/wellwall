@@ -35,6 +35,9 @@ struct progstate {
 
 	well *wells;
 	int well_count;
+
+	GLuint screen_tri_vao;
+	GLuint program;
 };
 
 uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
@@ -98,6 +101,64 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		}
 	}, 3 * sizeof(well));
 
+	glGenVertexArrays(1, &state->screen_tri_vao);
+	glBindVertexArray(state->screen_tri_vao);
+	GLuint tri_vbo;
+	glGenBuffers(1, &tri_vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, tri_vbo);
+
+	GLfloat vertex_data[] = {
+		-1, 4,
+		4, 1,
+		-1, -4,
+	};
+	glBufferData(GL_ARRAY_BUFFER, sizeof(vertex_data), vertex_data, GL_STATIC_DRAW);
+
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(GLfloat), (void*)0);
+	glEnableVertexAttribArray(0);
+
+	GLuint frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
+	GLuint vert_shader = glCreateShader(GL_VERTEX_SHADER);
+
+	const char *vert_shader_source = (const char[]){
+		#embed "main.vert"
+		, '\0'
+	};
+	const char *frag_shader_source = (const char[]){
+		#embed "main.frag"
+		, '\0'
+	};
+
+	glShaderSource(vert_shader, 1, &vert_shader_source, NULL);
+	glCompileShader(vert_shader);
+	int success;
+	glGetShaderiv(vert_shader, GL_COMPILE_STATUS, &success);
+	if(!success) {
+		char info[1024];
+		glGetShaderInfoLog(vert_shader, 1024, NULL, info);
+		printf("error compiling vert shader:\n%s\n", info);
+	}
+
+	glShaderSource(frag_shader, 1, &frag_shader_source, NULL);
+	glCompileShader(frag_shader);
+	glGetShaderiv(frag_shader, GL_COMPILE_STATUS, &success);
+	if(!success) {
+		char info[1024];
+		glGetShaderInfoLog(frag_shader, 1024, NULL, info);
+		printf("error compiling frag shader:\n%s\n", info);
+	}
+
+
+	state->program = glCreateProgram();
+	glAttachShader(state->program, vert_shader);
+	glAttachShader(state->program, frag_shader);
+	glLinkProgram(state->program);
+	glDeleteShader(vert_shader);
+	glDeleteShader(frag_shader);
+
+
+
+
 	return SDL_APP_CONTINUE;
 
 
@@ -125,6 +186,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			{
+
 
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
@@ -184,31 +246,6 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	return SDL_APP_CONTINUE;
 }
 
-
-void draw_circle(float x, float y, int width, int height, float radius, uint32_t *pixels, int pitch, uint32_t color) {
-	float inv_aspect_ratio = (float)height / width;
-
-	//x *= inv_aspect_ratio;
-
-	int min_x = fmax(((x-radius * inv_aspect_ratio) * 0.5 + 0.5) * width, 0);
-	int max_x = fmin(((x+radius * inv_aspect_ratio) * 0.5 + 0.5) * width, width-1);
-
-	int min_y = fmax(((y-radius) * 0.5 + 0.5) * height, 0);
-	int max_y = fmin(((y+radius) * 0.5 + 0.5) * height, height-1);
-
-	for(int bounding_y = min_y; bounding_y <= max_y; ++bounding_y) {
-		for(int bounding_x = min_x; bounding_x <= max_x; ++bounding_x) {
-			float uv_x = ((bounding_x + 0.5) / width * 2 - 1);
-			float uv_y = (bounding_y + 0.5) / height * 2 - 1;
-			float rel_x = (uv_x - x) / inv_aspect_ratio;
-			float rel_y = uv_y - y;
-			float dist = rel_x * rel_x + rel_y * rel_y;
-			if(dist < radius*radius) {
-				pixels[bounding_y * pitch/4 + bounding_x] = color;
-			}
-		}
-	}
-}
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
@@ -285,6 +322,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	glClearColor(1, 1, 0, 1);
 	glClear(GL_COLOR_BUFFER_BIT);
+
+	glUseProgram(state->program);
+	glBindVertexArray(state->screen_tri_vao);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
 	SDL_GL_SwapWindow(state->window);
 	return SDL_APP_CONTINUE;
 }
