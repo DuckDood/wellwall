@@ -97,17 +97,21 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void draw_circle(float x, float y, float radius, uint32_t *pixels, int pitch, uint32_t color) {
-	int min_x = fmax(((x-radius) * 0.5 + 0.5) * 800, 0);
-	int max_x = fmin(((x+radius) * 0.5 + 0.5) * 800, 800);
+	float inv_aspect_ratio = 600. / 800.;
+
+	x /= inv_aspect_ratio;
+
+	int min_x = fmax(((x-radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 0);
+	int max_x = fmin(((x+radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 799);
 
 	int min_y = fmax(((y-radius) * 0.5 + 0.5) * 600, 0);
-	int max_y = fmax(((y+radius) * 0.5 + 0.5) * 600, 600);
+	int max_y = fmin(((y+radius) * 0.5 + 0.5) * 600, 599);
 
 	for(int bounding_y = min_y; bounding_y <= max_y; ++bounding_y) {
 		for(int bounding_x = min_x; bounding_x <= max_x; ++bounding_x) {
-			float uv_x = (bounding_x + 0.5) / 800 * 2 - 1;
+			float uv_x = ((bounding_x + 0.5) / 800 * 2 - 1);
 			float uv_y = (bounding_y + 0.5) / 600 * 2 - 1;
-			float rel_x = uv_x - x;
+			float rel_x = (uv_x - x) / inv_aspect_ratio;
 			float rel_y = uv_y - y;
 			float dist = rel_x * rel_x + rel_y * rel_y;
 			if(dist < radius*radius) {
@@ -125,12 +129,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 	int pitch32 = pitch/4;
+	float inv_aspect_ratio = 600. / 800.;
 
 	for(int y = 0; y < 600; ++y) {
 		for(int x = 0; x < 800; ++x) {
-			float ndc_x = x / 800. * 2 - 1;
+			float ndc_x = (x / 800. * 2 - 1) * inv_aspect_ratio;
 			float ndc_y = y / 600. * 2 - 1;
-			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x + state->cam_x) * 255, fabs(ndc_y + state->cam_y) * 255, 0, 255);
+			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x + state->cam_x * inv_aspect_ratio) * 255, fabs(ndc_y + state->cam_y) * 255, 0, 255);
 		}
 	}
 
