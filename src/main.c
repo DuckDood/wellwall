@@ -146,7 +146,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			0.2, 0.2,
 			pack_color32(255, 127, 127, 255),
 			0.1,
-			1
+			2
 		},
 		(well){
 			-0.5, -0.6,
@@ -178,13 +178,30 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			float pixel_pos_x = ndc_x + state->cam_x * aspect_ratio;
 			float pixel_pos_y = ndc_y + state->cam_y;
 			int well_index = -1;
-			float closest = INFINITY;
-			for(int i = 0; i < well_count; ++i) {
-				float dist = pow(pixel_pos_x - wells[i].x * aspect_ratio, 2) + pow(pixel_pos_y - wells[i].y, 2);
-				if(dist < closest && dist < wells[i].radius * wells[i].radius) {
-					well_index = i;
-					closest = dist;
+			float vel_x = 0;
+			float vel_y = 0;
+			for(int step = 0; step < 1000; ++step) {
+				float closest = INFINITY;
+				bool out = false;
+				for(int i = 0; i < well_count; ++i) {
+					float rel_pos_x = (pixel_pos_x - wells[i].x * aspect_ratio);
+					float rel_pos_y = pixel_pos_y - wells[i].y;
+					float dist = sqrt(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y);
+
+					vel_x -= rel_pos_x / dist / dist * 0.01 * wells[i].mass;
+					vel_y -= rel_pos_y / dist / dist * 0.01 * wells[i].mass;
+					if(dist < closest && dist < wells[i].radius) {
+						well_index = i;
+						out = true;
+						break;
+					}
 				}
+				if(out) break;
+
+				pixel_pos_x += vel_x;
+				pixel_pos_y += vel_y;
+				vel_x *= 0.95;
+				vel_y *= 0.95;
 			}
 
 			if(well_index >= 0) {
