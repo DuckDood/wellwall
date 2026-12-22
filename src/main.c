@@ -8,6 +8,7 @@
 struct progstate {
 	SDL_Window *window;
 	SDL_Renderer *renderer;
+	SDL_Texture *screen_texture;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -28,7 +29,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	return SDL_APP_SUCCESS;
+	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
+
+	return SDL_APP_CONTINUE;
 
 
 	terminate:
@@ -50,11 +53,38 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	struct progstate *state = appstate;
 
+	switch(event->type) {
+		case SDL_EVENT_QUIT:
+			return SDL_APP_SUCCESS;
+			break;
+	}
+
 	return SDL_APP_CONTINUE;
+}
+
+uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
 
+
+	uint32_t *pixels;
+	int pitch;
+	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
+	int pitch32 = pitch/4;
+
+	for(int y = 0; y < 600; ++y) {
+		for(int x = 0; x < 800; ++x) {
+			pixels[y * pitch32 + x] = pack_color32(x / 800. * 255, y / 600. * 255, 0, 255);
+		}
+	}
+	
+
+	SDL_UnlockTexture(state->screen_texture);
+	SDL_RenderClear(state->renderer);
+	SDL_RenderTexture(state->renderer, state->screen_texture, NULL, NULL);
+	SDL_RenderPresent(state->renderer);
 	return SDL_APP_CONTINUE;
 }
