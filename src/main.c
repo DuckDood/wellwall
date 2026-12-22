@@ -15,8 +15,11 @@ struct progstate {
 	float cam_x;
 	float cam_y;
 
+	float zoom;
+
 	float hold_pos_x;
 	float hold_pos_y;
+
 
 	bool holding;
 };
@@ -45,6 +48,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->cam_x = 0;
 	state->cam_y = 0;
 	state->holding = false;
+
+	state->zoom = 1;
 
 	return SDL_APP_CONTINUE;
 
@@ -76,8 +81,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			{
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
-				state->hold_pos_x = (mouse_x / 800 * 2 - 1) + state->cam_x;
-				state->hold_pos_y = (mouse_y / 600 * 2 - 1) + state->cam_y;
+				state->hold_pos_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
+				state->hold_pos_y = (mouse_y / 600 * 2 - 1) * state->zoom + state->cam_y;
 				state->holding = true;
 			}
 			break;
@@ -86,14 +91,22 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				state->holding = false;
 			}
 			break;
-
+		case SDL_EVENT_MOUSE_WHEEL:
+			{
+				if(event->wheel.y > 0) {
+				state->zoom /= 1 + fabs(event->wheel.y) / 3;
+				} else {
+				state->zoom *= 1 + fabs(event->wheel.y) / 3;
+				}
+			}
+			break;
 		case SDL_EVENT_MOUSE_MOTION:
 			{
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				if(state->holding) {
-					state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1);
-					state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1);
+					state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
+					state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1) * state->zoom;
 					//state->cam_x = (mouse_x / 800 * 2 - 1) - state->hold_pos_x;
 					//state->cam_y = (mouse_y / 600 * 2 - 1) - state->hold_pos_y;
 				}
@@ -179,8 +192,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			float ndc_x = (x / width * 2 - 1) * aspect_ratio;
 			float ndc_y = y / height * 2 - 1;
 
-			float pixel_pos_x = ndc_x + state->cam_x * aspect_ratio;
-			float pixel_pos_y = ndc_y + state->cam_y;
+			float pixel_pos_x = ndc_x * state->zoom + state->cam_x * aspect_ratio;
+			float pixel_pos_y = ndc_y * state->zoom + state->cam_y;
 			int well_index = -1;
 			float vel_x = 0;
 			float vel_y = 0;
@@ -219,8 +232,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 	for(int i = 0; i < well_count; ++i) {
-		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, width, height, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
-		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, width, height, 0.04, pixels, pitch, wells[i].color);
+		draw_circle(wells[i].x / state->zoom - state->cam_x / state->zoom, wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
+		draw_circle(wells[i].x / state->zoom - state->cam_x / state->zoom, wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.04, pixels, pitch, wells[i].color);
 	}
 
 	//draw_circle(well1.x - state->cam_x, well1.y - state->cam_y, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
