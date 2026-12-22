@@ -3,6 +3,7 @@ dir build
 
 compiler ${CC}
 
+srcflag -Ofast
 buildflag -lSDL3
 
 src main.c
