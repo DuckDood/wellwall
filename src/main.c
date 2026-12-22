@@ -97,11 +97,11 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void draw_circle(float x, float y, float radius, uint32_t *pixels, int pitch, uint32_t color) {
-	int min_x = ((x-radius) * 0.5 + 0.5) * 800;
-	int max_x = ((x+radius) * 0.5 + 0.5) * 800;
+	int min_x = fmax(((x-radius) * 0.5 + 0.5) * 800, 0);
+	int max_x = fmin(((x+radius) * 0.5 + 0.5) * 800, 800);
 
-	int min_y = ((y-radius) * 0.5 + 0.5) * 600;
-	int max_y = ((y+radius) * 0.5 + 0.5) * 600;
+	int min_y = fmax(((y-radius) * 0.5 + 0.5) * 600, 0);
+	int max_y = fmax(((y+radius) * 0.5 + 0.5) * 600, 600);
 
 	for(int bounding_y = min_y; bounding_y <= max_y; ++bounding_y) {
 		for(int bounding_x = min_x; bounding_x <= max_x; ++bounding_x) {
