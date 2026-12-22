@@ -1,0 +1,17 @@
+dir obj
+dir build
+
+compiler ${CC}
+
+buildflag -lSDL3
+
+src main.c
+
+build wellwall
+
+embedmake
+clean:
+	rm -r obj
+	rm -r build
+.PHONY: clean
+endmake
