@@ -166,8 +166,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
 						state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1) * state->zoom;
 					} else {
-						state->wells[state->well_hold_index].x =  (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x;
-						state->wells[state->well_hold_index].y =  (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y;
+						state->wells[state->well_hold_index].x =  (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x + state->cam_x;
+						state->wells[state->well_hold_index].y =  (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
 					}
 				}
 			}
