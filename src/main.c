@@ -99,7 +99,7 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 void draw_circle(float x, float y, float radius, uint32_t *pixels, int pitch, uint32_t color) {
 	float inv_aspect_ratio = 600. / 800.;
 
-	x /= inv_aspect_ratio;
+	//x *= inv_aspect_ratio;
 
 	int min_x = fmax(((x-radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 0);
 	int max_x = fmin(((x+radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 799);
@@ -129,13 +129,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 	int pitch32 = pitch/4;
-	float inv_aspect_ratio = 600. / 800.;
+	float aspect_ratio = 800. / 600.;
 
 	for(int y = 0; y < 600; ++y) {
 		for(int x = 0; x < 800; ++x) {
-			float ndc_x = (x / 800. * 2 - 1) * inv_aspect_ratio;
+			float ndc_x = (x / 800. * 2 - 1) * aspect_ratio;
 			float ndc_y = y / 600. * 2 - 1;
-			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x + state->cam_x * inv_aspect_ratio) * 255, fabs(ndc_y + state->cam_y) * 255, 0, 255);
+			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x + state->cam_x * aspect_ratio) * 255, fabs(ndc_y + state->cam_y) * 255, 0, 255);
 		}
 	}
 
