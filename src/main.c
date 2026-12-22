@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
@@ -66,6 +67,19 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
+void draw_circle(int x, int y, int rad, uint32_t *pixels, int pitch, uint32_t color) {
+	int pitch32 = pitch/4;
+	for(int bb_y = fmax(y-rad, 0); bb_y < fmin(y + rad, 600); ++bb_y) {
+		for(int bb_x = fmax(x-rad, 0); bb_x < fmin(x + rad, 800); ++bb_x) {
+			float rel_x = bb_x - x;
+			float rel_y = bb_y - y;
+			if(sqrt(rel_x * rel_x + rel_y * rel_y) < rad) {
+				pixels[bb_y * pitch32 + bb_x] = color;
+			}
+		}
+	}
+}
+
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
 
@@ -80,6 +94,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			pixels[y * pitch32 + x] = pack_color32(x / 800. * 255, y / 600. * 255, 0, 255);
 		}
 	}
+
+	draw_circle(100, 100, 20, pixels, pitch, pack_color32(255, 255, 255, 255));
+	draw_circle(100, 100, 15, pixels, pitch, pack_color32(127, 255, 127, 255));
 	
 
 	SDL_UnlockTexture(state->screen_texture);
