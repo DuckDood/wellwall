@@ -57,7 +57,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800/4, 600/4);
+	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
 	SDL_SetTextureScaleMode(state->screen_texture, SDL_SCALEMODE_NEAREST);
 
 	state->cam_x = 0;
@@ -233,8 +233,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					float rel_pos_y = pixel_pos_y - state->wells[i].y;
 					float dist = sqrt(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y);
 
-					vel_x -= rel_pos_x / dist / dist * 0.005 * state->wells[i].mass;
-					vel_y -= rel_pos_y / dist / dist * 0.005 * state->wells[i].mass;
+					vel_x -= rel_pos_x / dist / (dist) * 0.00005 * state->wells[i].mass;
+					vel_y -= rel_pos_y / dist / (dist) * 0.00005 * state->wells[i].mass;
 					if(dist < closest && dist < state->wells[i].radius) {
 						well_index = i;
 						out = true;
@@ -245,8 +245,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 				pixel_pos_x += vel_x;
 				pixel_pos_y += vel_y;
-				vel_x *= 0.97;
-				vel_y *= 0.97;
+				vel_x *= 0.999;
+				vel_y *= 0.999;
 			}
 
 			if(well_index >= 0) {
