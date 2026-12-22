@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <math.h>
 
 #define SDL_MAIN_USE_CALLBACKS
@@ -10,6 +11,11 @@ struct progstate {
 	SDL_Window *window;
 	SDL_Renderer *renderer;
 	SDL_Texture *screen_texture;
+	float cam_x;
+	float cam_y;
+
+	float hold_pos_x;
+	float hold_pos_y;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -31,6 +37,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	}
 
 	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
+
+	state->cam_x = 0;
+	state->cam_y = 0;
 
 	return SDL_APP_CONTINUE;
 
@@ -57,6 +66,26 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	switch(event->type) {
 		case SDL_EVENT_QUIT:
 			return SDL_APP_SUCCESS;
+			break;
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			{
+				float mouse_x, mouse_y;
+				SDL_GetMouseState(&mouse_x, &mouse_y);
+				state->hold_pos_x = (mouse_x / 800 * 2 - 1) + state->cam_x;
+				state->hold_pos_y = (mouse_y / 600 * 2 - 1) + state->cam_y;
+			}
+
+		case SDL_EVENT_MOUSE_MOTION:
+			{
+				float mouse_x, mouse_y;
+				bool mouse_down = SDL_BUTTON_LMASK & SDL_GetMouseState(&mouse_x, &mouse_y);
+				if(mouse_down) {
+					state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1);
+					state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1);
+					//state->cam_x = (mouse_x / 800 * 2 - 1) - state->hold_pos_x;
+					//state->cam_y = (mouse_y / 600 * 2 - 1) - state->hold_pos_y;
+				}
+			}
 			break;
 	}
 
@@ -101,12 +130,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		for(int x = 0; x < 800; ++x) {
 			float ndc_x = x / 800. * 2 - 1;
 			float ndc_y = y / 600. * 2 - 1;
-			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x) * 255, fabs(ndc_y) * 255, 0, 255);
+			pixels[y * pitch32 + x] = pack_color32(fabs(ndc_x + state->cam_x) * 255, fabs(ndc_y + state->cam_y) * 255, 0, 255);
 		}
 	}
 
-	draw_circle(0, 0, 0.12, pixels, pitch, pack_color32(255, 255, 255, 255));
-	draw_circle(0, 0, 0.1, pixels, pitch, pack_color32(127, 255, 127, 255));
+	draw_circle(0 - state->cam_x, 0 - state->cam_y, 0.12, pixels, pitch, pack_color32(255, 255, 255, 255));
+	draw_circle(0 - state->cam_x, 0 - state->cam_y, 0.1, pixels, pitch, pack_color32(127, 255, 127, 255));
 	
 
 	SDL_UnlockTexture(state->screen_texture);
