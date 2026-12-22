@@ -8,6 +8,13 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+typedef struct {
+	float x, y;
+	uint32_t color;
+	float radius;
+	float mass;
+} well;
+
 struct progstate {
 	SDL_Window *window;
 	SDL_Renderer *renderer;
@@ -22,7 +29,15 @@ struct progstate {
 
 
 	bool holding;
+	int well_hold_index;
+
+	well *wells;
+	int well_count;
 };
+
+uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
+}
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	*appstate = calloc(1, sizeof(struct progstate));
@@ -50,6 +65,30 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->holding = false;
 
 	state->zoom = 1;
+
+	state->well_count = 3;
+	state->wells = malloc(state->well_count * sizeof(well));
+
+	memcpy(state->wells, (well[]){
+		(well){
+			0.2, 0.2,
+			pack_color32(255, 127, 127, 255),
+			0.1,
+			1
+		},
+		(well){
+			-0.5, -0.6,
+			pack_color32(255, 255, 127, 255),
+			0.1,
+			1
+		},
+		(well){
+			-0.5, 0.6,
+			pack_color32(127, 255, 255, 255),
+			0.1,
+			1
+		}
+	}, 3 * sizeof(well));
 
 	return SDL_APP_CONTINUE;
 
@@ -79,10 +118,28 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			{
+
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
-				state->hold_pos_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
-				state->hold_pos_y = (mouse_y / 600 * 2 - 1) * state->zoom + state->cam_y;
+				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
+				float mouse_world_space_y = (mouse_y / 600 * 2 - 1) * state->zoom + state->cam_y;
+
+				state->well_hold_index = -1;
+				for(int i = 0; i < state->well_count; ++i) {
+					float rel_pos_x = state->wells[i].x - mouse_world_space_x;
+					float rel_pos_y = state->wells[i].y - mouse_world_space_y;
+					if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.1 * 0.1) {
+						state->well_hold_index = i;
+						break;
+					}
+				}
+				if(state->well_hold_index == -1) {
+					state->hold_pos_x = mouse_world_space_x;
+					state->hold_pos_y = mouse_world_space_y;
+				} else {
+					state->hold_pos_x = mouse_world_space_x - state->wells[state->well_hold_index].x;
+					state->hold_pos_y = mouse_world_space_y - state->wells[state->well_hold_index].y;
+				}
 				state->holding = true;
 			}
 			break;
@@ -105,10 +162,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				if(state->holding) {
-					state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
-					state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1) * state->zoom;
-					//state->cam_x = (mouse_x / 800 * 2 - 1) - state->hold_pos_x;
-					//state->cam_y = (mouse_y / 600 * 2 - 1) - state->hold_pos_y;
+					if(state->well_hold_index == -1) {
+						state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
+						state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1) * state->zoom;
+					} else {
+						state->wells[state->well_hold_index].x =  (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x;
+						state->wells[state->well_hold_index].y =  (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y;
+					}
 				}
 			}
 			break;
@@ -117,9 +177,6 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	return SDL_APP_CONTINUE;
 }
 
-uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
-}
 
 void draw_circle(float x, float y, int width, int height, float radius, uint32_t *pixels, int pitch, uint32_t color) {
 	float inv_aspect_ratio = (float)height / width;
@@ -146,37 +203,8 @@ void draw_circle(float x, float y, int width, int height, float radius, uint32_t
 	}
 }
 
-typedef struct {
-	float x, y;
-	uint32_t color;
-	float radius;
-	float mass;
-} well;
-
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
-
-	well wells[] = {
-		(well){
-			0.2, 0.2,
-			pack_color32(255, 127, 127, 255),
-			0.1,
-			1
-		},
-		(well){
-			-0.5, -0.6,
-			pack_color32(255, 255, 127, 255),
-			0.1,
-			1
-		},
-		(well){
-			-0.5, 0.6,
-			pack_color32(127, 255, 255, 255),
-			0.1,
-			1
-		}
-	};
-	int well_count = 3;
 
 
 	uint32_t *pixels;
@@ -200,14 +228,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			for(int step = 0; step < 1000; ++step) {
 				float closest = INFINITY;
 				bool out = false;
-				for(int i = 0; i < well_count; ++i) {
-					float rel_pos_x = (pixel_pos_x - wells[i].x * aspect_ratio);
-					float rel_pos_y = pixel_pos_y - wells[i].y;
+				for(int i = 0; i < state->well_count; ++i) {
+					float rel_pos_x = (pixel_pos_x - state->wells[i].x * aspect_ratio);
+					float rel_pos_y = pixel_pos_y - state->wells[i].y;
 					float dist = sqrt(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y);
 
-					vel_x -= rel_pos_x / dist / dist * 0.005 * wells[i].mass;
-					vel_y -= rel_pos_y / dist / dist * 0.005 * wells[i].mass;
-					if(dist < closest && dist < wells[i].radius) {
+					vel_x -= rel_pos_x / dist / dist * 0.005 * state->wells[i].mass;
+					vel_y -= rel_pos_y / dist / dist * 0.005 * state->wells[i].mass;
+					if(dist < closest && dist < state->wells[i].radius) {
 						well_index = i;
 						out = true;
 						break;
@@ -222,7 +250,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			}
 
 			if(well_index >= 0) {
-				pixels[y * pitch32 + x] = wells[well_index].color;
+				pixels[y * pitch32 + x] = state->wells[well_index].color;
 			} else {
 				pixels[y * pitch32 + x] = pack_color32(0, 0, 0, 255);
 			}
@@ -231,9 +259,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		}
 	}
 
-	for(int i = 0; i < well_count; ++i) {
-		draw_circle(wells[i].x / state->zoom - state->cam_x / state->zoom, wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
-		draw_circle(wells[i].x / state->zoom - state->cam_x / state->zoom, wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.04, pixels, pitch, wells[i].color);
+	for(int i = 0; i < state->well_count; ++i) {
+		draw_circle(state->wells[i].x / state->zoom - state->cam_x / state->zoom, state->wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
+		draw_circle(state->wells[i].x / state->zoom - state->cam_x / state->zoom, state->wells[i].y / state->zoom - state->cam_y / state->zoom, width, height, 0.04, pixels, pitch, state->wells[i].color);
 	}
 
 	//draw_circle(well1.x - state->cam_x, well1.y - state->cam_y, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
