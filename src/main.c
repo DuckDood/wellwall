@@ -1,8 +1,11 @@
 #include <SDL3/SDL_render.h>
+#include <SDL3/SDL_video.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <math.h>
+
+#include <glad/gl.h>
 
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
@@ -17,8 +20,7 @@ typedef struct {
 
 struct progstate {
 	SDL_Window *window;
-	SDL_Renderer *renderer;
-	SDL_Texture *screen_texture;
+	SDL_GLContext gl_context;
 	float cam_x;
 	float cam_y;
 
@@ -52,13 +54,19 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	if(!SDL_CreateWindowAndRenderer("wellwall", 800, 600, 0, &state->window, &state->renderer)) {
-		fprintf(stderr, "Failed to create SDL3 window or renderer: %s", SDL_GetError());
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+
+
+	state->window = SDL_CreateWindow("wellwall", 800, 600, SDL_WINDOW_OPENGL);
+	if(state->window == NULL) {
+		fprintf(stderr, "Failed to create SDL3 window: %s", SDL_GetError());
 		goto terminate;
 	}
+	
+	state->gl_context = SDL_GL_CreateContext(state->window);
 
-	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
-	SDL_SetTextureScaleMode(state->screen_texture, SDL_SCALEMODE_NEAREST);
+	gladLoadGL(SDL_GL_GetProcAddress);
 
 	state->cam_x = 0;
 	state->cam_y = 0;
@@ -103,7 +111,6 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 	struct progstate *state = appstate;
 	if(state == NULL) return;
 
-	SDL_DestroyRenderer(state->renderer);
 	SDL_DestroyWindow(state->window);
 	SDL_Quit();
 	free(appstate);
@@ -207,7 +214,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct progstate *state = appstate;
 
 
-	uint32_t *pixels;
+	/*uint32_t *pixels;
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 	int pitch32 = pitch/4;
@@ -274,6 +281,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_UnlockTexture(state->screen_texture);
 	SDL_RenderClear(state->renderer);
 	SDL_RenderTexture(state->renderer, state->screen_texture, NULL, NULL);
-	SDL_RenderPresent(state->renderer);
+	SDL_RenderPresent(state->renderer);*/
+
+	glClearColor(1, 1, 0, 1);
+	glClear(GL_COLOR_BUFFER_BIT);
+	SDL_GL_SwapWindow(state->window);
 	return SDL_APP_CONTINUE;
 }

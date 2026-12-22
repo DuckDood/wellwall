@@ -3,7 +3,14 @@ dir build
 
 compiler ${CC}
 
-srcflag -Ofast
+srcflag -Iglad/include
+
+srcdir glad/src
+src gl.c
+
+
+srcdir src/
+srcflag -O3
 buildflag -lSDL3
 
 srcflag -g
