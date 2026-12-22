@@ -1,3 +1,4 @@
+#include <SDL3/SDL_render.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -38,7 +39,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 
-	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800, 600);
+	state->screen_texture = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_ABGR32, SDL_TEXTUREACCESS_STREAMING, 800/4, 600/4);
+	SDL_SetTextureScaleMode(state->screen_texture, SDL_SCALEMODE_NEAREST);
 
 	state->cam_x = 0;
 	state->cam_y = 0;
@@ -106,21 +108,21 @@ uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
 }
 
-void draw_circle(float x, float y, float radius, uint32_t *pixels, int pitch, uint32_t color) {
-	float inv_aspect_ratio = 600. / 800.;
+void draw_circle(float x, float y, int width, int height, float radius, uint32_t *pixels, int pitch, uint32_t color) {
+	float inv_aspect_ratio = (float)height / width;
 
 	//x *= inv_aspect_ratio;
 
-	int min_x = fmax(((x-radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 0);
-	int max_x = fmin(((x+radius * inv_aspect_ratio) * 0.5 + 0.5) * 800, 799);
+	int min_x = fmax(((x-radius * inv_aspect_ratio) * 0.5 + 0.5) * width, 0);
+	int max_x = fmin(((x+radius * inv_aspect_ratio) * 0.5 + 0.5) * width, width-1);
 
-	int min_y = fmax(((y-radius) * 0.5 + 0.5) * 600, 0);
-	int max_y = fmin(((y+radius) * 0.5 + 0.5) * 600, 599);
+	int min_y = fmax(((y-radius) * 0.5 + 0.5) * height, 0);
+	int max_y = fmin(((y+radius) * 0.5 + 0.5) * height, height-1);
 
 	for(int bounding_y = min_y; bounding_y <= max_y; ++bounding_y) {
 		for(int bounding_x = min_x; bounding_x <= max_x; ++bounding_x) {
-			float uv_x = ((bounding_x + 0.5) / 800 * 2 - 1);
-			float uv_y = (bounding_y + 0.5) / 600 * 2 - 1;
+			float uv_x = ((bounding_x + 0.5) / width * 2 - 1);
+			float uv_y = (bounding_y + 0.5) / height * 2 - 1;
 			float rel_x = (uv_x - x) / inv_aspect_ratio;
 			float rel_y = uv_y - y;
 			float dist = rel_x * rel_x + rel_y * rel_y;
@@ -146,7 +148,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			0.2, 0.2,
 			pack_color32(255, 127, 127, 255),
 			0.1,
-			2
+			1
 		},
 		(well){
 			-0.5, -0.6,
@@ -168,12 +170,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int pitch;
 	SDL_LockTexture(state->screen_texture, NULL, (void**)&pixels, &pitch);
 	int pitch32 = pitch/4;
-	float aspect_ratio = 800. / 600.;
+	float width = state->screen_texture->w;
+	float height = state->screen_texture->h;
+	float aspect_ratio = width / height;
 
-	for(int y = 0; y < 600; ++y) {
-		for(int x = 0; x < 800; ++x) {
-			float ndc_x = (x / 800. * 2 - 1) * aspect_ratio;
-			float ndc_y = y / 600. * 2 - 1;
+	for(int y = 0; y < height; ++y) {
+		for(int x = 0; x < width; ++x) {
+			float ndc_x = (x / width * 2 - 1) * aspect_ratio;
+			float ndc_y = y / height * 2 - 1;
 
 			float pixel_pos_x = ndc_x + state->cam_x * aspect_ratio;
 			float pixel_pos_y = ndc_y + state->cam_y;
@@ -188,8 +192,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					float rel_pos_y = pixel_pos_y - wells[i].y;
 					float dist = sqrt(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y);
 
-					vel_x -= rel_pos_x / dist / dist * 0.01 * wells[i].mass;
-					vel_y -= rel_pos_y / dist / dist * 0.01 * wells[i].mass;
+					vel_x -= rel_pos_x / dist / dist * 0.005 * wells[i].mass;
+					vel_y -= rel_pos_y / dist / dist * 0.005 * wells[i].mass;
 					if(dist < closest && dist < wells[i].radius) {
 						well_index = i;
 						out = true;
@@ -200,8 +204,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 				pixel_pos_x += vel_x;
 				pixel_pos_y += vel_y;
-				vel_x *= 0.95;
-				vel_y *= 0.95;
+				vel_x *= 0.97;
+				vel_y *= 0.97;
 			}
 
 			if(well_index >= 0) {
@@ -215,8 +219,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 	for(int i = 0; i < well_count; ++i) {
-		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
-		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, 0.04, pixels, pitch, wells[i].color);
+		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, width, height, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
+		draw_circle(wells[i].x - state->cam_x, wells[i].y - state->cam_y, width, height, 0.04, pixels, pitch, wells[i].color);
 	}
 
 	//draw_circle(well1.x - state->cam_x, well1.y - state->cam_y, 0.06, pixels, pitch, pack_color32(255, 255, 255, 255));
