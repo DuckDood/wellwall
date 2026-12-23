@@ -84,9 +84,10 @@ void main() {
 			vec2 tempZ = z;
 			z.x = tempZ.x * tempZ.x - tempZ.y * tempZ.y;
 			z.y = 2 * tempZ.x * tempZ.y;
-			z += c + uWells[0].position;
+			z += c;
+			tempZ = z;
 			for(int i = 0; i < uWellCount; i++) {
-				float distToWell = distance(z, uWells[i].position);
+				float distToWell = distance(tempZ, uWells[i].position);
 				z += uWells[i].position * 1/distToWell * 0.1;
 			}
 			/*
@@ -100,7 +101,7 @@ void main() {
 			}
 		}
 		if(inside) {
-			FragColor = vec4(0, 0, 0, 1);
+			FragColor = vec4(0,0,0, 1);
 		} else {
 			FragColor = vec4(0, count/50., count / 30., 1);
 		}
