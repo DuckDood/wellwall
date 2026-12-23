@@ -13,7 +13,7 @@
 
 typedef struct {
 	float x, y;
-	uint32_t color;
+	float r,g,b;
 	float radius;
 	float mass;
 } well;
@@ -122,19 +122,22 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	memcpy(state->wells, (well[]){
 		(well){
 			0.2, 0.2,
-			pack_color32(255, 127, 127, 255),
+			1, 0.5, 0.5,
+			//pack_color32(255, 127, 127, 255),
 			0.1,
 			1
 		},
 		(well){
 			-0.5, -0.6,
-			pack_color32(255, 255, 127, 255),
+			1, 1, 0.5,
+			//pack_color32(255, 255, 127, 255),
 			0.1,
 			1
 		},
 		(well){
 			-0.5, 0.6,
-			pack_color32(127, 255, 255, 255),
+			0.5, 1, 1,
+			//pack_color32(127, 255, 255, 255),
 			0.1,
 			1
 		}
@@ -278,7 +281,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->cam_y = state->hold_pos_y - ((1-mouse_y / 600) * 2 - 1) * state->zoom;
 					} else {
 						state->wells[state->well_hold_index].x = (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x + state->cam_x;
-						state->wells[state->well_hold_index].y = (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
+						state->wells[state->well_hold_index].y = ((1-mouse_y / 600) * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
 					}
 				}
 			}
@@ -373,11 +376,18 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 
 	glUseProgram(state->well_program);
-	glUniform2f(glGetUniformLocation(state->well_program, "uPos"), 0, 0);
-	glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.2, 0.2);
-
 	glBindVertexArray(state->quad_vao);
-	glDrawArrays(GL_TRIANGLES, 0, 6);
+
+	for(int i = 0; i < state->well_count; ++i) {
+		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), state->wells[i].x-state->cam_x, state->wells[i].y-state->cam_y);
+		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
+		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+
+		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.04, 0.04);
+		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), state->wells[i].r, state->wells[i].g, state->wells[i].b, 1);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+	}
 
 	SDL_GL_SwapWindow(state->window);
 	return SDL_APP_CONTINUE;
