@@ -23,7 +23,7 @@ else
 endif
 
 
-obj/main.c.o: src//main.c 
+obj/main.c.o: src//main.c src/main.frag src/main.vert 
 ifeq (${OSMODE}, l)
 	${CC} src//main.c -c -o obj/main.c.o -Iglad/include -O3 -g
 else
@@ -31,7 +31,7 @@ else
 endif
 
 
-build/wellwall: obj/gl.c.o obj/main.c.o 
+build/wellwall: obj/gl.c.o obj/main.c.o src/main.frag src/main.vert 
 ifeq (${OSMODE}, l)
 	${CXX} obj/gl.c.o obj/main.c.o -o build/wellwall -lSDL3
 else
