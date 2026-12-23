@@ -22,7 +22,9 @@ void main() {
 	vec2 aspectVec = vec2(aspect, 1.);
 	vec2 uv = gl_FragCoord.xy / vec2(800, 600);
 	vec2 position = (uv * 2 - 1)*uZoom * aspectVec + uCamPosition*aspectVec;
-	if(false) {
+	int mode = 1;
+	switch(mode) {
+		case 0:
 		vec2 velocity = vec2(0.);
 
 		int wellIndex = -1;
@@ -63,7 +65,8 @@ void main() {
 		if(wellIndex != -1) {
 			FragColor = vec4(uWells[wellIndex].color, 1);
 		}
-	} else {
+		break;
+		case 1:
 		bool inside = true;
 		//vec2 c = position;
 		vec2 c = position;
@@ -81,8 +84,13 @@ void main() {
 			vec2 tempZ = z;
 			z.x = tempZ.x * tempZ.x - tempZ.y * tempZ.y;
 			z.y = 2 * tempZ.x * tempZ.y;
-			z += c;
-			/*if(length(z) < 0.25/2) {
+			z += c + uWells[0].position;
+			for(int i = 0; i < uWellCount; i++) {
+				float distToWell = distance(z, uWells[i].position);
+				z += uWells[i].position * 1/distToWell * 0.1;
+			}
+			/*
+			if(length(z) < 0.25/2) {
 				inside = true;
 				break;
 			}*/
@@ -96,5 +104,6 @@ void main() {
 		} else {
 			FragColor = vec4(0, count/50., count / 30., 1);
 		}
+		break;
 	}
 }
