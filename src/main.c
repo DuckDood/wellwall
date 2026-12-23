@@ -13,9 +13,10 @@
 
 typedef struct {
 	float x, y;
-	float r,g,b;
 	float radius;
 	float mass;
+	float r,g,b;
+	float padding;
 } well;
 
 struct progstate {
@@ -42,6 +43,8 @@ struct progstate {
 
 	GLuint program;
 	GLuint well_program;
+
+	GLuint well_buffer;
 };
 
 GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
@@ -122,24 +125,21 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	memcpy(state->wells, (well[]){
 		(well){
 			0.2, 0.2,
-			1, 0.5, 0.5,
-			//pack_color32(255, 127, 127, 255),
 			0.1,
-			1
+			1,
+			1, 0.5, 0.5,
 		},
 		(well){
 			-0.5, -0.6,
-			1, 1, 0.5,
-			//pack_color32(255, 255, 127, 255),
 			0.1,
-			1
+			1,
+			1, 1, 0.5,
 		},
 		(well){
 			-0.5, 0.6,
-			0.5, 1, 1,
-			//pack_color32(127, 255, 255, 255),
 			0.1,
-			1
+			1,
+			0.5, 1, 1,
 		}
 	}, 3 * sizeof(well));
 
@@ -202,6 +202,16 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->well_program = create_program(vert_well_shader_source, frag_well_shader_source, "well");
 
 
+	glGenBuffers(1, &state->well_buffer);
+
+	glBindBuffer(GL_UNIFORM_BUFFER, state->well_buffer);
+	glBufferData(GL_UNIFORM_BUFFER, sizeof(well)*32 + sizeof(int)*4, NULL, GL_DYNAMIC_DRAW);
+
+	GLuint well_buffer_index = glGetUniformBlockIndex(state->program, "uWellData");
+	glUniformBlockBinding(state->program, well_buffer_index, 0);
+	glBindBuffer(GL_UNIFORM_BUFFER, 0);
+
+	glBindBufferBase(GL_UNIFORM_BUFFER, 0, state->well_buffer);
 
 
 	return SDL_APP_CONTINUE;
@@ -368,9 +378,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glClearColor(1, 1, 0, 1);
 	glClear(GL_COLOR_BUFFER_BIT);
 
+	glBindBuffer(GL_UNIFORM_BUFFER, state->well_buffer);
+	glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(int), &state->well_count);
+	glBufferSubData(GL_UNIFORM_BUFFER, 4 * sizeof(int), state->well_count*sizeof(well), state->wells);
+
 	glUseProgram(state->program);
 
-	glUniform1i(glGetUniformLocation(state->program, "uWellCount"), 3);
+	/*glUniform1i(glGetUniformLocation(state->program, "uWellCount"), 3);
 	glUniform2f(glGetUniformLocation(state->program, "uWells[0].position"), state->wells[0].x, state->wells[0].y);
 	glUniform3f(glGetUniformLocation(state->program, "uWells[0].color"), state->wells[0].r, state->wells[0].g, state->wells[0].b);
 	glUniform1f(glGetUniformLocation(state->program, "uWells[0].radius"), 0.1);
@@ -384,7 +398,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glUniform2f(glGetUniformLocation(state->program, "uWells[2].position"), state->wells[2].x, state->wells[2].y);
 	glUniform3f(glGetUniformLocation(state->program, "uWells[2].color"), state->wells[2].r, state->wells[2].g, state->wells[2].b);
 	glUniform1f(glGetUniformLocation(state->program, "uWells[2].radius"), 0.1);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[2].mass"), 1);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[2].mass"), 1);*/
 
 	
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);

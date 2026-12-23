@@ -7,13 +7,15 @@ uniform float uZoom;
 
 struct well {
 	vec2 position;
-	vec3 color;
 	float radius;
 	float mass;
+	vec3 color;
 };
 
-uniform well uWells[32];
-uniform int uWellCount;
+layout (std140) uniform uWellData {
+	int uWellCount;
+	well uWells[32];
+};
 
 void main() {
 	float aspect = 800./600.;
@@ -30,4 +32,5 @@ void main() {
 			FragColor = vec4(fract(abs(position)), 0, 1);
 		}
 	}
+	FragColor.a = 1;
 }
