@@ -369,6 +369,23 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	glUseProgram(state->program);
+
+	glUniform1i(glGetUniformLocation(state->program, "uWellCount"), 3);
+	glUniform2f(glGetUniformLocation(state->program, "uWells[0].position"), state->wells[0].x, state->wells[0].y);
+	glUniform3f(glGetUniformLocation(state->program, "uWells[0].color"), state->wells[0].r, state->wells[0].g, state->wells[0].b);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[0].radius"), 0.1);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[0].mass"), 1);
+
+	glUniform2f(glGetUniformLocation(state->program, "uWells[1].position"), state->wells[1].x, state->wells[1].y);
+	glUniform3f(glGetUniformLocation(state->program, "uWells[1].color"), state->wells[1].r, state->wells[1].g, state->wells[1].b);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[1].radius"), 0.1);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[1].mass"), 1);
+
+	glUniform2f(glGetUniformLocation(state->program, "uWells[2].position"), state->wells[2].x, state->wells[2].y);
+	glUniform3f(glGetUniformLocation(state->program, "uWells[2].color"), state->wells[2].r, state->wells[2].g, state->wells[2].b);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[2].radius"), 0.1);
+	glUniform1f(glGetUniformLocation(state->program, "uWells[2].mass"), 1);
+
 	
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
 	glUniform1f(glGetUniformLocation(state->program, "uZoom"), state->zoom);
