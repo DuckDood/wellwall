@@ -64,14 +64,15 @@ void main() {
 			FragColor = vec4(uWells[wellIndex].color, 1);
 		}
 	} else {
-		bool inside = false;
+		bool inside = true;
 		//vec2 c = position;
 		vec2 c = position;
+		//vec2 c = vec2(-0.7);
 
 		vec2 z = vec2(0);
 
 		int count = 0;
-		for(int i = 0; i < 10000; i++) {
+		for(int i = 0; i < 3000; i++) {
 			count++;
 			// (x + yi)^2
 			// x(x + yi) + yi(x+yi)
@@ -81,10 +82,10 @@ void main() {
 			z.x = tempZ.x * tempZ.x - tempZ.y * tempZ.y;
 			z.y = 2 * tempZ.x * tempZ.y;
 			z += c;
-			if(length(z) < 0.25) {
+			/*if(length(z) < 0.25/2) {
 				inside = true;
 				break;
-			}
+			}*/
 			if(length(z) > 2) {
 				inside = false;
 				break;
