@@ -22,44 +22,78 @@ void main() {
 	vec2 aspectVec = vec2(aspect, 1.);
 	vec2 uv = gl_FragCoord.xy / vec2(800, 600);
 	vec2 position = (uv * 2 - 1)*uZoom * aspectVec + uCamPosition*aspectVec;
-	vec2 velocity = vec2(0.);
+	if(false) {
+		vec2 velocity = vec2(0.);
 
-	int wellIndex = -1;
-	FragColor = vec4(0, 0, 0, 1);
-	for(int i = 0; i < 5000; i++) {
-		bool finish = false;
-		float smallest = 1000;
-		for(int i = 0; i < uWellCount; i++) {
-			vec2 relativePosition = uWells[i].position * aspectVec - position;
+		int wellIndex = -1;
+		FragColor = vec4(0, 0, 0, 1);
+		for(int i = 0; i < 5000; i++) {
+			bool finish = false;
+			float smallest = 1000;
+			for(int i = 0; i < uWellCount; i++) {
+				vec2 relativePosition = uWells[i].position * aspectVec - position;
 
 
-			float dist = length(relativePosition);
-			if((dist < uWells[i].radius) && dist < smallest) {
-				wellIndex = i;
-				finish = true;
-				smallest = dist;
+				float dist = length(relativePosition);
+				if((dist < uWells[i].radius) && dist < smallest) {
+					wellIndex = i;
+					finish = true;
+					smallest = dist;
+				}
+				velocity += relativePosition / dist / dist / dist * 0.005;
 			}
-			velocity += relativePosition / dist / dist / dist * 0.005;
+
+			if(finish) break;
+			position += velocity * 0.005;
+			velocity *= 0.9999;
 		}
 
-		if(finish) break;
-		position += velocity * 0.005;
-		velocity *= 0.9999;
-	}
+		/*if(wellIndex == -1) {
+		  float closestDist = 100000;
+		  for(int i = 0; i < uWellCount; ++i) {
+		  float dist = distance(uWells[i].position, position);
+		  if(dist < closestDist) {
+		  closestDist = dist;
+		  wellIndex = i;
+		  }
+		  }
+		  FragColor = vec4(position, 0, 1);
+		  }*/
 
-	/*if(wellIndex == -1) {
-		float closestDist = 100000;
-		for(int i = 0; i < uWellCount; ++i) {
-			float dist = distance(uWells[i].position, position);
-			if(dist < closestDist) {
-				closestDist = dist;
-				wellIndex = i;
+		if(wellIndex != -1) {
+			FragColor = vec4(uWells[wellIndex].color, 1);
+		}
+	} else {
+		bool inside = false;
+		//vec2 c = position;
+		vec2 c = position;
+
+		vec2 z = vec2(0);
+
+		int count = 0;
+		for(int i = 0; i < 10000; i++) {
+			count++;
+			// (x + yi)^2
+			// x(x + yi) + yi(x+yi)
+			// x^2 + 2xyi - y^2
+			// x: x^2 - y^2, y: 2xyi
+			vec2 tempZ = z;
+			z.x = tempZ.x * tempZ.x - tempZ.y * tempZ.y;
+			z.y = 2 * tempZ.x * tempZ.y;
+			z += c;
+			if(length(z) < 0.25) {
+				inside = true;
+				break;
+			}
+			if(length(z) > 2) {
+				inside = false;
+				break;
 			}
 		}
-		FragColor = vec4(position, 0, 1);
-	}*/
-
-	if(wellIndex != -1) {
-		FragColor = vec4(uWells[wellIndex].color, 1);
+		if(inside) {
+			FragColor = vec4(0, 0, 0, 1);
+		} else {
+			FragColor = vec4(0, count/50., count / 30., 1);
+		}
 	}
 }
