@@ -191,7 +191,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
-				float mouse_world_space_y = (mouse_y / 600 * 2 - 1) * state->zoom + state->cam_y;
+				float mouse_world_space_y = (((1-mouse_y / 600) * 2 - 1) * state->zoom + state->cam_y);
 
 				state->well_hold_index = -1;
 				for(int i = 0; i < state->well_count; ++i) {
@@ -233,10 +233,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				if(state->holding) {
 					if(state->well_hold_index == -1) {
 						state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
-						state->cam_y = state->hold_pos_y - (mouse_y / 600 * 2 - 1) * state->zoom;
+						state->cam_y = state->hold_pos_y - ((1-mouse_y / 600) * 2 - 1) * state->zoom;
 					} else {
-						state->wells[state->well_hold_index].x =  (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x + state->cam_x;
-						state->wells[state->well_hold_index].y =  (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
+						state->wells[state->well_hold_index].x = (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x + state->cam_x;
+						state->wells[state->well_hold_index].y = (mouse_y / 600 * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
 					}
 				}
 			}
@@ -324,6 +324,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	glUseProgram(state->program);
+	
+	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
+
 	glBindVertexArray(state->screen_tri_vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 	SDL_GL_SwapWindow(state->window);
