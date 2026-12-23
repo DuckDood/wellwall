@@ -371,6 +371,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glUseProgram(state->program);
 	
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
+	glUniform1f(glGetUniformLocation(state->program, "uZoom"), state->zoom);
 
 	glBindVertexArray(state->screen_tri_vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -379,7 +380,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glBindVertexArray(state->quad_vao);
 
 	for(int i = 0; i < state->well_count; ++i) {
-		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), state->wells[i].x-state->cam_x, state->wells[i].y-state->cam_y);
+		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), (state->wells[i].x-state->cam_x)/state->zoom, (state->wells[i].y-state->cam_y)/state->zoom);
 		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
 		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);
 		glDrawArrays(GL_TRIANGLES, 0, 6);
