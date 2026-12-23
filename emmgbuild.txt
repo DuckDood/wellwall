@@ -17,6 +17,10 @@ srcflag -g
 
 check src/main.frag
 check src/main.vert
+
+check src/well.frag
+check src/well.vert
+
 src main.c
 
 build wellwall

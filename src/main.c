@@ -37,8 +37,47 @@ struct progstate {
 	int well_count;
 
 	GLuint screen_tri_vao;
+	GLuint quad_vao;
+
+
 	GLuint program;
+	GLuint well_program;
 };
+
+GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
+	GLuint program;
+	GLuint frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
+	GLuint vert_shader = glCreateShader(GL_VERTEX_SHADER);
+
+	glShaderSource(vert_shader, 1, &vert_shader_source, NULL);
+	glCompileShader(vert_shader);
+	int success;
+	glGetShaderiv(vert_shader, GL_COMPILE_STATUS, &success);
+	if(!success) {
+		char info[1024];
+		glGetShaderInfoLog(vert_shader, 1024, NULL, info);
+		printf("error compiling %s vert shader:\n%s\n", name, info);
+	}
+
+	glShaderSource(frag_shader, 1, &frag_shader_source, NULL);
+	glCompileShader(frag_shader);
+	glGetShaderiv(frag_shader, GL_COMPILE_STATUS, &success);
+	if(!success) {
+		char info[1024];
+		glGetShaderInfoLog(frag_shader, 1024, NULL, info);
+		printf("error compiling %s frag shader:\n%s\n", name, info);
+	}
+
+
+	program = glCreateProgram();
+	glAttachShader(program, vert_shader);
+	glAttachShader(program, frag_shader);
+	glLinkProgram(program);
+	glDeleteShader(vert_shader);
+	glDeleteShader(frag_shader);
+
+	return program;
+}
 
 uint32_t pack_color32(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (uint32_t)0 | (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | (uint32_t)a;
@@ -107,18 +146,35 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	glGenBuffers(1, &tri_vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, tri_vbo);
 
-	GLfloat vertex_data[] = {
+	GLfloat tri_vertex_data[] = {
 		-1, 4,
 		4, 1,
 		-1, -4,
 	};
-	glBufferData(GL_ARRAY_BUFFER, sizeof(vertex_data), vertex_data, GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(tri_vertex_data), tri_vertex_data, GL_STATIC_DRAW);
 
 	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(GLfloat), (void*)0);
 	glEnableVertexAttribArray(0);
 
-	GLuint frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-	GLuint vert_shader = glCreateShader(GL_VERTEX_SHADER);
+	glGenVertexArrays(1, &state->quad_vao);
+	glBindVertexArray(state->quad_vao);
+	GLuint quad_vbo;
+	glGenBuffers(1, &quad_vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, quad_vbo);
+
+	GLfloat quad_vertex_data[] = {
+		-1, 1,
+		1, 1,
+		-1, -1,
+
+		1, 1,
+		-1, -1,
+		1, -1
+	};
+	glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertex_data), quad_vertex_data, GL_STATIC_DRAW);
+
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(GLfloat), (void*)0);
+	glEnableVertexAttribArray(0);
 
 	const char *vert_shader_source = (const char[]){
 		#embed "main.vert"
@@ -129,32 +185,18 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		, '\0'
 	};
 
-	glShaderSource(vert_shader, 1, &vert_shader_source, NULL);
-	glCompileShader(vert_shader);
-	int success;
-	glGetShaderiv(vert_shader, GL_COMPILE_STATUS, &success);
-	if(!success) {
-		char info[1024];
-		glGetShaderInfoLog(vert_shader, 1024, NULL, info);
-		printf("error compiling vert shader:\n%s\n", info);
-	}
+	state->program = create_program(vert_shader_source, frag_shader_source, "screen");
 
-	glShaderSource(frag_shader, 1, &frag_shader_source, NULL);
-	glCompileShader(frag_shader);
-	glGetShaderiv(frag_shader, GL_COMPILE_STATUS, &success);
-	if(!success) {
-		char info[1024];
-		glGetShaderInfoLog(frag_shader, 1024, NULL, info);
-		printf("error compiling frag shader:\n%s\n", info);
-	}
+	const char *vert_well_shader_source = (const char[]){
+		#embed "well.vert"
+		, '\0'
+	};
+	const char *frag_well_shader_source = (const char[]){
+		#embed "well.frag"
+		, '\0'
+	};
 
-
-	state->program = glCreateProgram();
-	glAttachShader(state->program, vert_shader);
-	glAttachShader(state->program, frag_shader);
-	glLinkProgram(state->program);
-	glDeleteShader(vert_shader);
-	glDeleteShader(frag_shader);
+	state->well_program = create_program(vert_well_shader_source, frag_well_shader_source, "well");
 
 
 
@@ -329,6 +371,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	glBindVertexArray(state->screen_tri_vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
+
+	glUseProgram(state->well_program);
+	glUniform2f(glGetUniformLocation(state->well_program, "uPos"), 0, 0);
+	glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.2, 0.2);
+
+	glBindVertexArray(state->quad_vao);
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+
 	SDL_GL_SwapWindow(state->window);
 	return SDL_APP_CONTINUE;
 }
