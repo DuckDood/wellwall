@@ -246,27 +246,38 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			{
 				float mouse_x, mouse_y;
-				SDL_GetMouseState(&mouse_x, &mouse_y);
+				bool left_mouse = SDL_BUTTON_LMASK & SDL_GetMouseState(&mouse_x, &mouse_y);
 				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
 				float mouse_world_space_y = (((1-mouse_y / 600) * 2 - 1) * state->zoom + state->cam_y);
 
-				state->well_hold_index = -1;
-				for(int i = 0; i < state->well_count; ++i) {
-					float rel_pos_x = state->wells[i].x - mouse_world_space_x;
-					float rel_pos_y = state->wells[i].y - mouse_world_space_y;
-					if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.06 * 0.06 * state->zoom * state->zoom) {
-						state->well_hold_index = i;
-						break;
+				if(left_mouse) {
+					state->well_hold_index = -1;
+					for(int i = 0; i < state->well_count; ++i) {
+						float rel_pos_x = state->wells[i].x - mouse_world_space_x;
+						float rel_pos_y = state->wells[i].y - mouse_world_space_y;
+						if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.06 * 0.06 * state->zoom * state->zoom) {
+							state->well_hold_index = i;
+							break;
+						}
 					}
-				}
-				if(state->well_hold_index == -1) {
-					state->hold_pos_x = mouse_world_space_x;
-					state->hold_pos_y = mouse_world_space_y;
+					if(state->well_hold_index == -1) {
+						state->hold_pos_x = mouse_world_space_x;
+						state->hold_pos_y = mouse_world_space_y;
+					} else {
+						state->hold_pos_x = mouse_world_space_x - state->wells[state->well_hold_index].x;
+						state->hold_pos_y = mouse_world_space_y - state->wells[state->well_hold_index].y;
+					}
+					state->holding = true;
 				} else {
-					state->hold_pos_x = mouse_world_space_x - state->wells[state->well_hold_index].x;
-					state->hold_pos_y = mouse_world_space_y - state->wells[state->well_hold_index].y;
+					state->wells = realloc(state->wells, ++state->well_count * sizeof(well));
+					state->wells[state->well_count-1].x = mouse_world_space_x;
+					state->wells[state->well_count-1].y = mouse_world_space_y;
+					state->wells[state->well_count-1].mass = 1;
+					state->wells[state->well_count-1].radius = 0.1;
+					state->wells[state->well_count-1].r = 0.3;
+					state->wells[state->well_count-1].g = 0.3;
+					state->wells[state->well_count-1].b = 0.3;
 				}
-				state->holding = true;
 			}
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -313,6 +324,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			switch(event->key.key) {
 				case SDLK_M:
 					state->mode = (state->mode + 1) % 2;
+					break;
+				case SDLK_C:
+					if(state->holding && state->well_hold_index != -1) {
+						state->wells[state->well_hold_index].r = rand() / (double)RAND_MAX;
+						state->wells[state->well_hold_index].g = rand() / (double)RAND_MAX;
+						state->wells[state->well_hold_index].b = rand() / (double)RAND_MAX;
+					}
 					break;
 			}
 			break;
