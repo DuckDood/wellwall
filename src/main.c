@@ -16,7 +16,7 @@ typedef struct {
 	float radius;
 	float mass;
 	float r,g,b;
-	float padding;
+	int enabled;
 } well;
 
 struct progstate {
@@ -132,18 +132,21 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 			0.1,
 			1,
 			1, 0.5, 0.5,
+			1
 		},
 		(well){
 			-0.5, -0.6,
 			0.1,
 			1,
 			1, 1, 0.5,
+			1
 		},
 		(well){
 			-0.5, 0.6,
 			0.1,
 			1,
 			0.5, 1, 1,
+			1
 		}
 	}, 3 * sizeof(well));
 
@@ -269,14 +272,26 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					}
 					state->holding = true;
 				} else {
-					state->wells = realloc(state->wells, ++state->well_count * sizeof(well));
-					state->wells[state->well_count-1].x = mouse_world_space_x;
-					state->wells[state->well_count-1].y = mouse_world_space_y;
-					state->wells[state->well_count-1].mass = 1;
-					state->wells[state->well_count-1].radius = 0.1;
-					state->wells[state->well_count-1].r = 0.3;
-					state->wells[state->well_count-1].g = 0.3;
-					state->wells[state->well_count-1].b = 0.3;
+					int index = -1;
+
+					for(int i = 0; i < state->well_count; ++i) {
+						if(!state->wells[i].enabled) {
+							index = i;
+							break;
+						}
+					}
+					if(index == -1) {
+						state->wells = realloc(state->wells, ++state->well_count * sizeof(well));
+						index = state->well_count-1;
+					}
+					state->wells[index].x = mouse_world_space_x;
+					state->wells[index].y = mouse_world_space_y;
+					state->wells[index].mass = 1;
+					state->wells[index].radius = 0.1;
+					state->wells[index].r = 0.3;
+					state->wells[index].g = 0.3;
+					state->wells[index].b = 0.3;
+					state->wells[index].enabled = 1;
 				}
 			}
 			break;
@@ -330,6 +345,11 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->wells[state->well_hold_index].r = rand() / (double)RAND_MAX;
 						state->wells[state->well_hold_index].g = rand() / (double)RAND_MAX;
 						state->wells[state->well_hold_index].b = rand() / (double)RAND_MAX;
+					}
+					break;
+				case SDLK_X:
+					if(state->holding && state->well_hold_index != -1) {
+						state->wells[state->well_hold_index].enabled = 0;
 					}
 					break;
 			}
@@ -433,6 +453,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glBindVertexArray(state->quad_vao);
 
 	for(int i = 0; i < state->well_count; ++i) {
+		if(!state->wells[i].enabled) continue;
 		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), (state->wells[i].x-state->cam_x)/state->zoom, (state->wells[i].y-state->cam_y)/state->zoom);
 		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
 		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);

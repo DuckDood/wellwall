@@ -10,6 +10,7 @@ struct well {
 	float radius;
 	float mass;
 	vec3 color;
+	bool enabled;
 };
 
 layout (std140) uniform uWellData {
@@ -36,6 +37,7 @@ void main() {
 			bool finish = false;
 			float smallest = 1000;
 			for(int i = 0; i < uWellCount; i++) {
+				if(!uWells[i].enabled) continue;
 				vec2 relativePosition = uWells[i].position * aspectVec - position;
 
 
@@ -90,6 +92,7 @@ void main() {
 			z += c;
 			tempZ = z;
 			for(int i = 0; i < uWellCount; i++) {
+				if(!uWells[i].enabled) continue;
 				float distToWell = distance(tempZ, uWells[i].position * aspectVec);
 				z += uWells[i].position * aspectVec * 1/distToWell * 0.1;
 			}
