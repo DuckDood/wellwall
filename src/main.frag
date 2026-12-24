@@ -2,6 +2,7 @@
 out vec4 FragColor;
 
 uniform vec2 uCamPosition;
+uniform vec2 uResolution;
 
 uniform float uZoom;
 
@@ -22,10 +23,10 @@ uniform int uMode = 0;
 uniform vec3 uColor = vec3(0.0, 3, 5);
 
 void main() {
-	float aspect = 800./600.;
+	float aspect = uResolution.x/uResolution.y;
 	vec2 aspectVec = vec2(aspect, 1.);
-	vec2 uv = gl_FragCoord.xy / vec2(800, 600);
-	vec2 position = (uv * 2 - 1)*uZoom * aspectVec + uCamPosition*aspectVec;
+	vec2 uv = gl_FragCoord.xy / uResolution;
+	vec2 position = (uv * 2 - 1)*uZoom*aspectVec + uCamPosition*aspectVec;
 
 	switch(uMode) {
 		case 0:
@@ -38,7 +39,7 @@ void main() {
 			float smallest = 1000;
 			for(int i = 0; i < uWellCount; i++) {
 				if(!uWells[i].enabled) continue;
-				vec2 relativePosition = uWells[i].position * aspectVec - position;
+				vec2 relativePosition = uWells[i].position - position;
 
 
 				float dist = length(relativePosition);
@@ -93,8 +94,8 @@ void main() {
 			tempZ = z;
 			for(int i = 0; i < uWellCount; i++) {
 				if(!uWells[i].enabled) continue;
-				float distToWell = distance(tempZ, uWells[i].position * aspectVec);
-				z += uWells[i].position * aspectVec * 1/distToWell * 0.1;
+				float distToWell = distance(tempZ, uWells[i].position);
+				z += uWells[i].position * 1/distToWell * 0.1;
 			}
 			/*
 			if(length(z) < 0.25/2) {

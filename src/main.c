@@ -51,6 +51,9 @@ struct progstate {
 	float mandelbrot_r;
 	float mandelbrot_g;
 	float mandelbrot_b;
+
+	int width;
+	int height;
 };
 
 GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
@@ -108,8 +111,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 
+	state->width = 200;
+	state->height = 1000;
 
-	state->window = SDL_CreateWindow("wellwall", 800, 600, SDL_WINDOW_OPENGL);
+	state->window = SDL_CreateWindow("wellwall", state->width, state->height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
 	if(state->window == NULL) {
 		fprintf(stderr, "Failed to create SDL3 window: %s", SDL_GetError());
 		goto terminate;
@@ -254,17 +259,23 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 		case SDL_EVENT_QUIT:
 			return SDL_APP_SUCCESS;
 			break;
+		case SDL_EVENT_WINDOW_RESIZED:
+			state->width = event->window.data1;
+			state->height = event->window.data2;
+			glViewport(0, 0, state->width, state->height);
+			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			{
+				float aspect_ratio = (float)state->width / state->height;
 				float mouse_x, mouse_y;
 				bool left_mouse = SDL_BUTTON_LMASK & SDL_GetMouseState(&mouse_x, &mouse_y);
-				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
-				float mouse_world_space_y = (((1-mouse_y / 600) * 2 - 1) * state->zoom + state->cam_y);
+				float mouse_world_space_x = (mouse_x / state->width * 2 - 1) * state->zoom + state->cam_x;
+				float mouse_world_space_y = (((1-mouse_y / state->height) * 2 - 1) * state->zoom + state->cam_y);
 
 				if(left_mouse) {
 					state->well_hold_index = -1;
 					for(int i = 0; i < state->well_count; ++i) {
-						float rel_pos_x = state->wells[i].x - mouse_world_space_x;
+						float rel_pos_x = state->wells[i].x / aspect_ratio - mouse_world_space_x;
 						float rel_pos_y = state->wells[i].y - mouse_world_space_y;
 						if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.06 * 0.06 * state->zoom * state->zoom) {
 							state->well_hold_index = i;
@@ -275,7 +286,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->hold_pos_x = mouse_world_space_x;
 						state->hold_pos_y = mouse_world_space_y;
 					} else {
-						state->hold_pos_x = mouse_world_space_x - state->wells[state->well_hold_index].x;
+						state->hold_pos_x = mouse_world_space_x - state->wells[state->well_hold_index].x / aspect_ratio;
 						state->hold_pos_y = mouse_world_space_y - state->wells[state->well_hold_index].y;
 					}
 					state->holding = true;
@@ -314,8 +325,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				mouse_x += 0.25;
 				mouse_y += 0.25;
-				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
-				float mouse_world_space_y = (((1-mouse_y / 600) * 2 - 1) * state->zoom + state->cam_y);
+				float mouse_world_space_x = (mouse_x / state->width * 2 - 1) * state->zoom + state->cam_x;
+				float mouse_world_space_y = (((1-mouse_y / state->height) * 2 - 1) * state->zoom + state->cam_y);
 
 				if(event->wheel.y > 0) {
 				state->zoom /= 1 + fabs(event->wheel.y) / 3;
@@ -330,15 +341,16 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_MOTION:
 			{
+				float aspect_ratio = (float)state->width / state->height;
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				if(state->holding) {
 					if(state->well_hold_index == -1) {
-						state->cam_x = state->hold_pos_x - (mouse_x / 800 * 2 - 1) * state->zoom;
-						state->cam_y = state->hold_pos_y - ((1-mouse_y / 600) * 2 - 1) * state->zoom;
+						state->cam_x = state->hold_pos_x - (mouse_x / state->width * 2 - 1) * state->zoom;
+						state->cam_y = state->hold_pos_y - ((1-mouse_y / state->height) * 2 - 1) * state->zoom;
 					} else {
-						state->wells[state->well_hold_index].x = (mouse_x / 800 * 2 - 1) * state->zoom - state->hold_pos_x + state->cam_x;
-						state->wells[state->well_hold_index].y = ((1-mouse_y / 600) * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
+						state->wells[state->well_hold_index].x = (mouse_x / state->width * 2 - 1) * aspect_ratio * state->zoom - state->hold_pos_x + state->cam_x;
+						state->wells[state->well_hold_index].y = ((1-mouse_y / state->height) * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
 					}
 				}
 			}
@@ -458,6 +470,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glBufferSubData(GL_UNIFORM_BUFFER, 4 * sizeof(int), state->well_count*sizeof(well), state->wells);
 
 	glUseProgram(state->program);
+
+	glUniform2f(glGetUniformLocation(state->program, "uResolution"), state->width, state->height);
 	
 	glUniform1i(glGetUniformLocation(state->program, "uMode"), state->mode);
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
@@ -470,10 +484,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	glUseProgram(state->well_program);
 	glBindVertexArray(state->quad_vao);
+	glUniform2f(glGetUniformLocation(state->well_program, "uResolution"), state->width, state->height);
+	glUniform2f(glGetUniformLocation(state->well_program, "uCamPos"), state->cam_x/state->zoom, state->cam_y/state->zoom);
 
 	for(int i = 0; i < state->well_count; ++i) {
 		if(!state->wells[i].enabled) continue;
-		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), (state->wells[i].x-state->cam_x)/state->zoom, (state->wells[i].y-state->cam_y)/state->zoom);
+		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), state->wells[i].x/state->zoom, state->wells[i].y/state->zoom);
 		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
 		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);
 		glDrawArrays(GL_TRIANGLES, 0, 6);
