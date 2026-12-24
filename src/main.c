@@ -276,10 +276,21 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
 			{
+				float mouse_x, mouse_y;
+				SDL_GetMouseState(&mouse_x, &mouse_y);
+				mouse_x += 0.25;
+				mouse_y += 0.25;
+				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
+				float mouse_world_space_y = (((1-mouse_y / 600) * 2 - 1) * state->zoom + state->cam_y);
+
 				if(event->wheel.y > 0) {
 				state->zoom /= 1 + fabs(event->wheel.y) / 3;
+				state->cam_x += (mouse_world_space_x - state->cam_x) * (fabs(event->wheel.y)/3);
+				state->cam_y += (mouse_world_space_y - state->cam_y) * (fabs(event->wheel.y)/3);
 				} else {
 				state->zoom *= 1 + fabs(event->wheel.y) / 3;
+				state->cam_x -= (mouse_world_space_x - state->cam_x) * (fabs(event->wheel.y)/3);
+				state->cam_y -= (mouse_world_space_y - state->cam_y) * (fabs(event->wheel.y)/3);
 				}
 			}
 			break;
