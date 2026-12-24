@@ -45,6 +45,8 @@ struct progstate {
 	GLuint well_program;
 
 	GLuint well_buffer;
+
+	int mode;
 };
 
 GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
@@ -121,6 +123,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->well_count = 3;
 	state->wells = malloc(state->well_count * sizeof(well));
+
+	state->mode = 0;
 
 	memcpy(state->wells, (well[]){
 		(well){
@@ -241,8 +245,6 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			{
-
-
 				float mouse_x, mouse_y;
 				SDL_GetMouseState(&mouse_x, &mouse_y);
 				float mouse_world_space_x = (mouse_x / 800 * 2 - 1) * state->zoom + state->cam_x;
@@ -252,7 +254,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				for(int i = 0; i < state->well_count; ++i) {
 					float rel_pos_x = state->wells[i].x - mouse_world_space_x;
 					float rel_pos_y = state->wells[i].y - mouse_world_space_y;
-					if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.1 * 0.1) {
+					if(rel_pos_x * rel_pos_x + rel_pos_y * rel_pos_y < 0.06 * 0.06 * state->zoom * state->zoom) {
 						state->well_hold_index = i;
 						break;
 					}
@@ -294,6 +296,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->wells[state->well_hold_index].y = ((1-mouse_y / 600) * 2 - 1) * state->zoom - state->hold_pos_y + state->cam_y;
 					}
 				}
+			}
+			break;
+		case SDL_EVENT_KEY_DOWN:
+			switch(event->key.key) {
+				case SDLK_M:
+					state->mode = (state->mode + 1) % 2;
+					break;
 			}
 			break;
 	}
@@ -383,24 +392,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glBufferSubData(GL_UNIFORM_BUFFER, 4 * sizeof(int), state->well_count*sizeof(well), state->wells);
 
 	glUseProgram(state->program);
-
-	/*glUniform1i(glGetUniformLocation(state->program, "uWellCount"), 3);
-	glUniform2f(glGetUniformLocation(state->program, "uWells[0].position"), state->wells[0].x, state->wells[0].y);
-	glUniform3f(glGetUniformLocation(state->program, "uWells[0].color"), state->wells[0].r, state->wells[0].g, state->wells[0].b);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[0].radius"), 0.1);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[0].mass"), 1);
-
-	glUniform2f(glGetUniformLocation(state->program, "uWells[1].position"), state->wells[1].x, state->wells[1].y);
-	glUniform3f(glGetUniformLocation(state->program, "uWells[1].color"), state->wells[1].r, state->wells[1].g, state->wells[1].b);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[1].radius"), 0.1);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[1].mass"), 1);
-
-	glUniform2f(glGetUniformLocation(state->program, "uWells[2].position"), state->wells[2].x, state->wells[2].y);
-	glUniform3f(glGetUniformLocation(state->program, "uWells[2].color"), state->wells[2].r, state->wells[2].g, state->wells[2].b);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[2].radius"), 0.1);
-	glUniform1f(glGetUniformLocation(state->program, "uWells[2].mass"), 1);*/
-
 	
+	glUniform1i(glGetUniformLocation(state->program, "uMode"), state->mode);
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
 	glUniform1f(glGetUniformLocation(state->program, "uZoom"), state->zoom);
 

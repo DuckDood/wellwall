@@ -17,13 +17,14 @@ layout (std140) uniform uWellData {
 	well uWells[32];
 };
 
+uniform int uMode = 0;
+
 void main() {
 	float aspect = 800./600.;
 	vec2 aspectVec = vec2(aspect, 1.);
 	vec2 uv = gl_FragCoord.xy / vec2(800, 600);
 	vec2 position = (uv * 2 - 1)*uZoom * aspectVec + uCamPosition*aspectVec;
-	int mode = 1;
-	switch(mode) {
+	switch(uMode) {
 		case 0:
 		vec2 velocity = vec2(0.);
 
@@ -87,8 +88,8 @@ void main() {
 			z += c;
 			tempZ = z;
 			for(int i = 0; i < uWellCount; i++) {
-				float distToWell = distance(tempZ, uWells[i].position);
-				z += uWells[i].position * 1/distToWell * 0.1;
+				float distToWell = distance(tempZ, uWells[i].position * aspectVec);
+				z += uWells[i].position * aspectVec * 1/distToWell * 0.1;
 			}
 			/*
 			if(length(z) < 0.25/2) {
