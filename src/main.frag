@@ -19,6 +19,7 @@ layout (std140) uniform uWellData {
 };
 
 uniform int uMode = 0;
+uniform vec3 uColor = vec3(0.0, 3, 5);
 
 void main() {
 	float aspect = 800./600.;
@@ -26,7 +27,6 @@ void main() {
 	vec2 uv = gl_FragCoord.xy / vec2(800, 600);
 	vec2 position = (uv * 2 - 1)*uZoom * aspectVec + uCamPosition*aspectVec;
 
-	vec3 color = vec3(0.0, 3, 5);
 	switch(uMode) {
 		case 0:
 		vec2 velocity = vec2(0.);
@@ -109,7 +109,7 @@ void main() {
 		if(inside) {
 			FragColor = vec4(0,0,0, 1);
 		} else {
-			FragColor = vec4(count*color/100, 1);
+			FragColor = vec4(count*uColor/100, 1);
 		}
 		break;
 	}

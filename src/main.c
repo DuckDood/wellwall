@@ -47,6 +47,10 @@ struct progstate {
 	GLuint well_buffer;
 
 	int mode;
+
+	float mandelbrot_r;
+	float mandelbrot_g;
+	float mandelbrot_b;
 };
 
 GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
@@ -221,6 +225,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	glBindBufferBase(GL_UNIFORM_BUFFER, 0, state->well_buffer);
 
 
+	state->mandelbrot_r = 0;
+	state->mandelbrot_g = 3;
+	state->mandelbrot_b = 5;
+
 	return SDL_APP_CONTINUE;
 
 
@@ -341,10 +349,19 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 					state->mode = (state->mode + 1) % 2;
 					break;
 				case SDLK_C:
-					if(state->holding && state->well_hold_index != -1) {
-						state->wells[state->well_hold_index].r = rand() / (double)RAND_MAX;
-						state->wells[state->well_hold_index].g = rand() / (double)RAND_MAX;
-						state->wells[state->well_hold_index].b = rand() / (double)RAND_MAX;
+					switch(state->mode) {
+						case 0:
+						if(state->holding && state->well_hold_index != -1) {
+							state->wells[state->well_hold_index].r = rand() / (double)RAND_MAX;
+							state->wells[state->well_hold_index].g = rand() / (double)RAND_MAX;
+							state->wells[state->well_hold_index].b = rand() / (double)RAND_MAX;
+						}
+						break;
+						case 1:
+							state->mandelbrot_r = rand() / (double)RAND_MAX * 10;
+							state->mandelbrot_g = rand() / (double)RAND_MAX * 10;
+							state->mandelbrot_b = rand() / (double)RAND_MAX * 10;
+						break;
 					}
 					break;
 				case SDLK_X:
@@ -445,6 +462,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glUniform1i(glGetUniformLocation(state->program, "uMode"), state->mode);
 	glUniform2f(glGetUniformLocation(state->program, "uCamPosition"), state->cam_x, state->cam_y);
 	glUniform1f(glGetUniformLocation(state->program, "uZoom"), state->zoom);
+
+	glUniform3f(glGetUniformLocation(state->program, "uColor"), state->mandelbrot_r, state->mandelbrot_g, state->mandelbrot_b);
 
 	glBindVertexArray(state->screen_tri_vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
