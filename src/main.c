@@ -54,6 +54,8 @@ struct progstate {
 
 	int width;
 	int height;
+
+	bool take_screenshot;
 };
 
 GLuint create_program(const char *vert_shader_source, const char *frag_shader_source, const char *name) {
@@ -134,6 +136,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->wells = malloc(state->well_count * sizeof(well));
 
 	state->mode = 0;
+
+	state->take_screenshot = 0;
 
 	memcpy(state->wells, (well[]){
 		(well){
@@ -381,6 +385,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->wells[state->well_hold_index].enabled = 0;
 					}
 					break;
+				case SDLK_S:
+					state->take_screenshot = 1;
+					break;
 			}
 			break;
 	}
@@ -487,18 +494,42 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	glUniform2f(glGetUniformLocation(state->well_program, "uResolution"), state->width, state->height);
 	glUniform2f(glGetUniformLocation(state->well_program, "uCamPos"), state->cam_x/state->zoom, state->cam_y/state->zoom);
 
-	for(int i = 0; i < state->well_count; ++i) {
-		if(!state->wells[i].enabled) continue;
-		glUniform2f(glGetUniformLocation(state->well_program, "uPos"), state->wells[i].x/state->zoom, state->wells[i].y/state->zoom);
-		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
-		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);
-		glDrawArrays(GL_TRIANGLES, 0, 6);
+	if(!state->take_screenshot) {
+		for(int i = 0; i < state->well_count; ++i) {
+			if(!state->wells[i].enabled) continue;
+			glUniform2f(glGetUniformLocation(state->well_program, "uPos"), state->wells[i].x/state->zoom, state->wells[i].y/state->zoom);
+			glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.06, 0.06);
+			glUniform4f(glGetUniformLocation(state->well_program, "uColor"), 1, 1, 1, 1);
+			glDrawArrays(GL_TRIANGLES, 0, 6);
 
-		glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.04, 0.04);
-		glUniform4f(glGetUniformLocation(state->well_program, "uColor"), state->wells[i].r, state->wells[i].g, state->wells[i].b, 1);
-		glDrawArrays(GL_TRIANGLES, 0, 6);
+			glUniform2f(glGetUniformLocation(state->well_program, "uScale"), 0.04, 0.04);
+			glUniform4f(glGetUniformLocation(state->well_program, "uColor"), state->wells[i].r, state->wells[i].g, state->wells[i].b, 1);
+			glDrawArrays(GL_TRIANGLES, 0, 6);
+		}
 	}
 
+	if(state->take_screenshot) {
+		GLubyte *pixels = malloc(sizeof(GLubyte) * state->width * state->height * 3);
+		glReadPixels(0,0,state->width, state->height, GL_RGB, GL_UNSIGNED_BYTE, pixels);
+		FILE *ppm = fopen("image.ppm", "wb");
+		fprintf(ppm, "P6\n%i %i\n255\n", state->width, state->height);
+		int x = 0;
+		for(int i = 0; i < state->width * state->height; ++i) {
+			int x = i % state->width;
+			int y = i / state->width;
+			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 0]);
+			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 1]);
+			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 2]);
+		}
+
+
+
+		fclose(ppm);
+		free(pixels);
+	}
+
+
+	state->take_screenshot = false;
 	SDL_GL_SwapWindow(state->window);
 	return SDL_APP_CONTINUE;
 }
