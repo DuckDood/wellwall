@@ -511,20 +511,62 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	if(state->take_screenshot) {
 		GLubyte *pixels = malloc(sizeof(GLubyte) * state->width * state->height * 3);
 		glReadPixels(0,0,state->width, state->height, GL_RGB, GL_UNSIGNED_BYTE, pixels);
-		FILE *ppm = fopen("image.ppm", "wb");
-		fprintf(ppm, "P6\n%i %i\n255\n", state->width, state->height);
-		int x = 0;
+		FILE *image = fopen("image.bmp", "wb");
+		//fprintf(ppm, "P6\n%i %i\n255\n", state->width, state->height);
+		/*int x = 0;
 		for(int i = 0; i < state->width * state->height; ++i) {
 			int x = i % state->width;
 			int y = i / state->width;
 			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 0]);
 			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 1]);
 			fprintf(ppm, "%c", pixels[((state->height - y - 1) * state->width + x) * 3 + 2]);
+		}*/
+		int file_size = 100 + state->width * state->height * 3;
+
+		int rvalue_temp = 0;
+		uint16_t rvalue_temp_16 = 0;
+
+		fwrite("BM", 2, 1, image);
+		fwrite(&file_size, 4, 1, image);
+		fwrite(&rvalue_temp, 4, 1, image);
+
+		rvalue_temp = 100;
+		fwrite(&rvalue_temp, 4, 1, image);
+
+		rvalue_temp = 40;
+		fwrite(&rvalue_temp, 4, 1, image); // header size
+		fwrite(&state->width, 4, 1, image); // width
+		fwrite(&state->height, 4, 1, image); // height
+
+		rvalue_temp_16 = 1;
+		fwrite(&rvalue_temp_16, 2, 1, image); // planes (?) 1 as 16 bit
+		rvalue_temp_16 = 24;
+		fwrite(&rvalue_temp_16, 2, 1, image); // bpp
+
+		rvalue_temp = 0;
+		fwrite(&rvalue_temp, 4, 1, image); // type of compression
+		fwrite(&rvalue_temp, 4, 1, image); // imagesize (can be 0 if no compression)
+
+		fwrite(&rvalue_temp, 4, 1, image); // meter stuff (0 unspecified)
+		fwrite(&rvalue_temp, 4, 1, image); // meter stuff (0 unspecified)
+
+		fwrite(&rvalue_temp, 4, 1, image); // color table stuff
+		fwrite(&rvalue_temp, 4, 1, image);
+
+
+		fseek(image, 100, SEEK_SET);
+
+		for(int i = 0; i < state->width * state->height; ++i) {
+			// bmp is bottom up like the pixel data so you dont need any shenanigans
+			// but its bgr instead of rgb so reverse order 
+			fprintf(image, "%c", pixels[i * 3 + 2]);
+			fprintf(image, "%c", pixels[i * 3 + 1]);
+			fprintf(image, "%c", pixels[i * 3 + 0]);
 		}
 
 
 
-		fclose(ppm);
+		fclose(image);
 		free(pixels);
 	}
 
