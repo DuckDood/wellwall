@@ -1,4 +1,6 @@
-#version 330 core
+#version 300 es
+precision mediump float;
+
 out vec4 FragColor;
 
 uniform vec2 uCamPosition;
@@ -19,24 +21,24 @@ layout (std140) uniform uWellData {
 	well uWells[32];
 };
 
-uniform int uMode = 0;
-uniform vec3 uColor = vec3(0.0, 3, 5);
+uniform int uMode;
+uniform vec3 uColor;
 
 void main() {
 	float aspect = uResolution.x/uResolution.y;
 	vec2 aspectVec = vec2(aspect, 1.);
 	vec2 uv = gl_FragCoord.xy / uResolution;
-	vec2 position = (uv * 2 - 1)*uZoom*aspectVec + uCamPosition*aspectVec;
+	vec2 position = (uv * 2. - 1.)*uZoom*aspectVec + uCamPosition*aspectVec;
 
 	switch(uMode) {
 		case 0:
 		vec2 velocity = vec2(0.);
 
 		int wellIndex = -1;
-		FragColor = vec4(0, 0, 0, 1);
+		FragColor = vec4(0., 0., 0., 1.);
 		for(int i = 0; i < 5000; i++) {
 			bool finish = false;
-			float smallest = 1000;
+			float smallest = 1000.;
 			for(int i = 0; i < uWellCount; i++) {
 				if(!uWells[i].enabled) continue;
 				vec2 relativePosition = uWells[i].position - position;
@@ -69,7 +71,7 @@ void main() {
 		  }*/
 
 		if(wellIndex != -1) {
-			FragColor = vec4(uWells[wellIndex].color, 1);
+			FragColor = vec4(uWells[wellIndex].color, 1.);
 		}
 		break;
 		case 1:
@@ -89,28 +91,28 @@ void main() {
 			// x: x^2 - y^2, y: 2xyi
 			vec2 tempZ = z;
 			z.x = tempZ.x * tempZ.x - tempZ.y * tempZ.y;
-			z.y = 2 * tempZ.x * tempZ.y;
+			z.y = 2. * tempZ.x * tempZ.y;
 			z += c;
 			tempZ = z;
 			for(int i = 0; i < uWellCount; i++) {
 				if(!uWells[i].enabled) continue;
 				float distToWell = distance(tempZ, uWells[i].position);
-				z += uWells[i].position * 1/distToWell * 0.1;
+				z += uWells[i].position * 1./distToWell * 0.1;
 			}
 			/*
 			if(length(z) < 0.25/2) {
 				inside = true;
 				break;
 			}*/
-			if(length(z) > 2) {
+			if(length(z) > 2.) {
 				inside = false;
 				break;
 			}
 		}
 		if(inside) {
-			FragColor = vec4(0,0,0, 1);
+			FragColor = vec4(0.,0.,0., 1.);
 		} else {
-			FragColor = vec4(count*uColor/100, 1);
+			FragColor = vec4(float(count)*uColor/100., 1.);
 		}
 		break;
 	}

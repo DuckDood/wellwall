@@ -5,7 +5,13 @@
 #include <stdbool.h>
 #include <math.h>
 
+#ifndef __EMSCRIPTEN__
 #include <glad/gl.h>
+#else
+#include <GLES3/gl3.h>
+#endif
+
+
 
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
@@ -113,8 +119,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 
-	state->width = 200;
-	state->height = 1000;
+	state->width = 800;
+	state->height = 600;
 
 	state->window = SDL_CreateWindow("wellwall", state->width, state->height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
 	if(state->window == NULL) {
@@ -123,8 +129,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	}
 	
 	state->gl_context = SDL_GL_CreateContext(state->window);
-
+#ifndef __EMSCRIPTEN__
 	gladLoadGL(SDL_GL_GetProcAddress);
+#endif
 
 	state->cam_x = 0;
 	state->cam_y = 0;
