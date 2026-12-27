@@ -83,7 +83,7 @@ void main() {
 		vec2 z = vec2(0);
 
 		int count = 0;
-		for(int i = 0; i < 3000; i++) {
+		for(int i = 0; i < 1000; i++) {
 			count++;
 			// (x + yi)^2
 			// x(x + yi) + yi(x+yi)
@@ -104,7 +104,7 @@ void main() {
 				inside = true;
 				break;
 			}*/
-			if(length(z) > 2.) {
+			if(dot(z,z) > 4.) {
 				inside = false;
 				break;
 			}
