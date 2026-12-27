@@ -82,6 +82,8 @@ void main() {
 
 		vec2 z = vec2(0);
 
+		float escape_radius = 2.;
+
 		int count = 0;
 		for(int i = 0; i < 1000; i++) {
 			count++;
@@ -104,7 +106,7 @@ void main() {
 				inside = true;
 				break;
 			}*/
-			if(dot(z,z) > 4.) {
+			if(dot(z,z) > escape_radius * escape_radius) {
 				inside = false;
 				break;
 			}
@@ -112,7 +114,7 @@ void main() {
 		if(inside) {
 			FragColor = vec4(0.,0.,0., 1.);
 		} else {
-			FragColor = vec4(float(count)*uColor/100., 1.);
+			FragColor = vec4((float(count) - log(log(dot(z,z))/log(escape_radius)))*uColor/100., 1.);
 		}
 		break;
 	}
