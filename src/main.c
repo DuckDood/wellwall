@@ -516,8 +516,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 	if(state->take_screenshot) {
-		GLubyte *pixels = malloc(sizeof(GLubyte) * state->width * state->height * 3);
-		glReadPixels(0,0,state->width, state->height, GL_RGB, GL_UNSIGNED_BYTE, pixels);
+		GLubyte *pixels = malloc(sizeof(GLubyte) * state->width * state->height * 4);
+		glReadPixels(0,0,state->width, state->height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 		FILE *image = fopen("image.bmp", "wb");
 		//fprintf(ppm, "P6\n%i %i\n255\n", state->width, state->height);
 		/*int x = 0;
@@ -566,9 +566,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		for(int i = 0; i < state->width * state->height; ++i) {
 			// bmp is bottom up like the pixel data so you dont need any shenanigans
 			// but its bgr instead of rgb so reverse order 
-			fprintf(image, "%c", pixels[i * 3 + 2]);
-			fprintf(image, "%c", pixels[i * 3 + 1]);
-			fprintf(image, "%c", pixels[i * 3 + 0]);
+			fprintf(image, "%c", pixels[i * 4 + 2]);
+			fprintf(image, "%c", pixels[i * 4 + 1]);
+			fprintf(image, "%c", pixels[i * 4 + 0]);
 		}
 
 
