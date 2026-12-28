@@ -48,13 +48,11 @@ void main() {
 
 
 				float dist = length(relativePosition);
-				bool inThisFrame = false;
 				if((dist < uWells[i].radius) && dist < smallest) {
-					inThisFrame = true;
 					/*wellIndex = i;
 					finish = true;
 					smallest = dist;*/
-					if(inCount > 5) {
+					if(inCount > 3) {
 						wellIndex = i;
 						finish = true;
 						smallest = dist;
