@@ -23,5 +23,5 @@ HUGE inspiration from [2swap](https://www.youtube.com/@twoswap), specifically th
 At most the AI overview on Google search.
 
 ## Technical info
-The best thing to do understand both modes are watch the 2swap videos, but I'll give a quick rundown here: in the planet mode, each pixel is simulated as a physics body that is affected by the gravity of the planets. The pixel will be the color of whichever planet the body falls into.  
+The best thing to do understand planet mode is watch the gravity basins 2swap video, but I'll give a quick rundown here: in the planet mode, each pixel is simulated as a physics body that is affected by the gravity of the planets. The pixel will be the color of whichever planet the body falls into.  
 In the Mandelbrot mode, it uses the normal z^2 + c formula for plotting the Mandelbrot set (each pixel's position is set as c (as a complex number) and it repeats the formula z = z^2 + c. If z shoots off to infinity, it's outside the set, otherwise inside), but each iteration of z^2 + c the gravity at position z is subtracted from the equation, so it becomes z^2 + c - gravity_at_z.
