@@ -50,12 +50,12 @@ void main() {
 					finish = true;
 					smallest = dist;
 				}
-				velocity += relativePosition / dist / dist / dist * 0.005;
+				velocity += relativePosition / dist / dist * 0.003;
 			}
 
 			if(finish) break;
-			position += velocity * 0.005;
-			velocity *= 0.9999;
+			position += velocity * 0.003;
+			velocity *= 0.999;
 		}
 
 		/*if(wellIndex == -1) {
