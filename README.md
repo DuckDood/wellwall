@@ -3,7 +3,7 @@
 ![planet mode image](planet.png)
 ![mandelbrot mode image](mandelbrot.png)
 ## Try it out
-You can find a web build [here](duckdood.github.io/terra/wellwall)
+You can find a web build [here](https://duckdood.github.io/terra/wellwall)
 
 ## Building locally (tested on GNU/Linux with GCC)
 Requires SDL3 headers.
