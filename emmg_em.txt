@@ -1,0 +1,32 @@
+dir obj
+dir build
+
+compiler ${CC}
+
+buildflag -sMAX_WEBGL_VERSION=2
+
+buildflag --shell-file shell_file.html
+buildflag -sEXPORTED_RUNTIME_METHODS=requestFullscreen,FS
+
+srcdir src/
+srcflag -O3
+buildflag -lSDL3
+
+srcflag -g
+
+check src/main.frag
+check src/main.vert
+
+check src/well.frag
+check src/well.vert
+
+src main.c
+
+build index.html
+
+embedmake
+clean:
+	rm -r obj
+	rm -r build
+.PHONY: clean
+endmake
