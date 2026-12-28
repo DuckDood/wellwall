@@ -314,7 +314,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 						state->wells = realloc(state->wells, ++state->well_count * sizeof(well));
 						index = state->well_count-1;
 					}
-					state->wells[index].x = mouse_world_space_x;
+					state->wells[index].x = mouse_world_space_x * aspect_ratio;
 					state->wells[index].y = mouse_world_space_y;
 					state->wells[index].mass = 1;
 					state->wells[index].radius = 0.1;
