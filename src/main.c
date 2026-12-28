@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <math.h>
+#include <time.h>
 
 #ifndef __EMSCRIPTEN__
 #include <glad/gl.h>
@@ -110,6 +111,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 		goto terminate;
 	}
 	struct progstate *state = *appstate;
+
+	srand(time(NULL));
 
 	if(!SDL_Init(SDL_INIT_VIDEO)) {
 		fprintf(stderr, "Failed to initialize SDL3: %s", SDL_GetError());
