@@ -36,25 +36,37 @@ void main() {
 
 		int wellIndex = -1;
 		FragColor = vec4(0., 0., 0., 1.);
-		for(int i = 0; i < 5000; i++) {
+		int inCount = 0;
+		for(int i = 0; i < 3000; i++) {
 			bool finish = false;
 			float smallest = 1000.;
+			float dtMult = 1.;
 			for(int i = 0; i < uWellCount; i++) {
 				if(!uWells[i].enabled) continue;
 				vec2 relativePosition = uWells[i].position - position;
 
 
+
 				float dist = length(relativePosition);
+				bool inThisFrame = false;
 				if((dist < uWells[i].radius) && dist < smallest) {
-					wellIndex = i;
+					inThisFrame = true;
+					/*wellIndex = i;
 					finish = true;
-					smallest = dist;
+					smallest = dist;*/
+					if(inCount > 5) {
+						wellIndex = i;
+						finish = true;
+						smallest = dist;
+					}
+					inCount++;
 				}
-				velocity += relativePosition / dist / dist * 0.003;
+				if(dist > 3.) dtMult = 10.;
+				velocity += relativePosition / dist / dist * 0.003 * dtMult;
 			}
 
 			if(finish) break;
-			position += velocity * 0.003;
+			position += velocity * 0.003 * dtMult;
 			velocity *= 0.999;
 		}
 
